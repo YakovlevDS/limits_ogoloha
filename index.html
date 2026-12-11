@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
@@ -286,16 +286,16 @@
   <header class="top-bar">
     <div>
       <div class="brand-title">
-        <span>Инфопанель лимитов OLX</span>
+        <span>Інфопанель лімітів OLX</span>
         <span class="brand-badge">Excel + Interactive</span>
       </div>
-      <p class="brand-sub">Правка чисел на странице, выгрузка в Excel и подгрузка обновлённой таблицы из Excel.</p>
+      <p class="brand-sub">Правка чисел на сторінці, вивантаження в Excel та підвантаження оновленої таблиці з Excel.</p>
     </div>
     <div class="header-actions">
-      <button type="button" class="btn btn-excel-import" id="importExcelBtn">📥 Загрузить Excel</button>
-      <button type="button" class="btn btn-excel-export" id="exportExcelBtn">📤 Сохранить в Excel</button>
+      <button type="button" class="btn btn-excel-import" id="importExcelBtn">📥 Завантажити Excel</button>
+      <button type="button" class="btn btn-excel-export" id="exportExcelBtn">📤 Зберегти в Excel</button>
       <button type="button" class="btn" id="exportJsonBtn">JSON</button>
-      <button type="button" class="btn btn-reset" id="resetBtn">Сбросить</button>
+      <button type="button" class="btn btn-reset" id="resetBtn">Скинути</button>
       <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display: none;">
     </div>
   </header>
@@ -304,24 +304,24 @@
 
   <section class="kpi-grid">
     <div class="kpi-card" style="--kpi-color: var(--accent-sky);">
-      <div class="kpi-label">Общий лимит</div>
+      <div class="kpi-label">Загальний ліміт</div>
       <div class="kpi-value" id="kpiLimit">0</div>
-      <div class="kpi-meta" id="kpiLimitMeta">бесплатных слотов</div>
+      <div class="kpi-meta" id="kpiLimitMeta">безкоштовних слотів</div>
     </div>
     <div class="kpi-card" style="--kpi-color: var(--accent-amber);">
-      <div class="kpi-label">Активно сейчас</div>
+      <div class="kpi-label">Активно зараз</div>
       <div class="kpi-value" id="kpiUsed" style="color: var(--accent-amber);">0</div>
-      <div class="kpi-meta" id="kpiUsedMeta">0% использовано</div>
+      <div class="kpi-meta" id="kpiUsedMeta">0% використано</div>
     </div>
     <div class="kpi-card" style="--kpi-color: var(--accent-emerald);">
-      <div class="kpi-label">Свободно слотов</div>
+      <div class="kpi-label">Вільно слотів</div>
       <div class="kpi-value" id="kpiFree" style="color: var(--accent-emerald);">0</div>
       <div class="kpi-meta" id="kpiFreeMeta">0% доступно</div>
     </div>
     <div class="kpi-card" style="--kpi-color: var(--accent-indigo);">
-      <div class="kpi-label">Рубрики в работе</div>
+      <div class="kpi-label">Рубрики в роботі</div>
       <div class="kpi-value" id="kpiActiveSubs" style="color: var(--accent-indigo);">0</div>
-      <div class="kpi-meta" id="kpiAlertsMeta">0 исчерпано • 0 на грани</div>
+      <div class="kpi-meta" id="kpiAlertsMeta">0 вичерпано • 0 на межі</div>
     </div>
   </section>
 
@@ -329,14 +329,14 @@
     <div class="controls-top">
       <div class="search-box">
         <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" class="search-input" placeholder="Поиск по названию рубрики или раздела...">
+        <input type="text" id="searchInput" class="search-input" placeholder="Пошук за назвою рубрики або розділу...">
       </div>
       <div class="filter-pills">
-        <button type="button" class="pill active" data-status="all">Все</button>
-        <button type="button" class="pill" data-status="active">С объявлениями</button>
-        <button type="button" class="pill" data-status="low">Остаток ≤ 1</button>
-        <button type="button" class="pill" data-status="full">Исчерпаны</button>
-        <button type="button" class="pill" data-status="free">Есть резерв</button>
+        <button type="button" class="pill active" data-status="all">Усі</button>
+        <button type="button" class="pill" data-status="active">З оголошеннями</button>
+        <button type="button" class="pill" data-status="low">Залишок ≤ 1</button>
+        <button type="button" class="pill" data-status="full">Вичерпані</button>
+        <button type="button" class="pill" data-status="free">Є резерв</button>
       </div>
     </div>
     <div class="cat-strip" id="categoryChips"></div>
@@ -346,10 +346,10 @@
     <aside class="panel-card">
       <div class="panel-header">
         <div>
-          <div class="panel-title">Разделы</div>
-          <div class="panel-subtitle">Кликните для фильтрации</div>
+          <div class="panel-title">Розділи</div>
+          <div class="panel-subtitle">Клікніть для фільтрації</div>
         </div>
-        <button type="button" class="btn" id="clearCatBtn" style="padding: 5px 9px; font-size: 0.74rem; display: none;">Все разделы</button>
+        <button type="button" class="btn" id="clearCatBtn" style="padding: 5px 9px; font-size: 0.74rem; display: none;">Усі розділи</button>
       </div>
       <div class="cat-list" id="categorySummaryList"></div>
     </aside>
@@ -357,16 +357,16 @@
     <main class="panel-card">
       <div class="panel-header">
         <div>
-          <div class="panel-title" id="subListTitle">Подкатегории</div>
+          <div class="panel-title" id="subListTitle">Підкатегорії</div>
           <div class="panel-subtitle" id="subListCount">Показано: 0</div>
         </div>
         <select id="sortSelect" class="sort-select">
-          <option value="default">Порядок таблицы</option>
-          <option value="used_desc">Сначала активные (↓)</option>
-          <option value="rem_desc">Больше свободных слотов (↓)</option>
-          <option value="rem_asc">Меньше свободных слотов (↑)</option>
-          <option value="limit_desc">Больше лимит (↓)</option>
-          <option value="name_asc">По алфавиту (А–Я)</option>
+          <option value="default">Порядок таблиці</option>
+          <option value="used_desc">Спочатку активні (↓)</option>
+          <option value="rem_desc">Більше вільних слотів (↓)</option>
+          <option value="rem_asc">Менше вільних слотів (↑)</option>
+          <option value="limit_desc">Більше ліміт (↓)</option>
+          <option value="name_asc">За алфавітом (А–Я)</option>
         </select>
       </div>
       <div class="sub-grid" id="subcategoryGrid"></div>
@@ -374,7 +374,7 @@
   </div>
 
   <footer class="footer-note">
-    Нажмите «Сохранить в Excel», чтобы выгрузить актуальные значения в новый файл, или «Загрузить Excel», чтобы подтянуть обновлённые данные из таблицы. Правки также сохраняются в браузере (<code>localStorage</code>).
+    Натисніть «Зберегти в Excel», щоб вивантажити актуальні значення в новий файл, або «Завантажити Excel», щоб підтягнути оновлені дані з таблиці. Правки також зберігаються в браузері (<code>localStorage</code>).
   </footer>
 </div>
 
@@ -563,13 +563,13 @@ function renderKPIs() {
   const lowSubs = state.items.filter(i => i.limit > 0 && (i.limit - i.used) === 1).length;
 
   document.getElementById("kpiLimit").textContent = totalLimit;
-  document.getElementById("kpiLimitMeta").textContent = `${state.items.length} рубрик • ${catCount} разделов`;
+  document.getElementById("kpiLimitMeta").textContent = `${state.items.length} рубрик • ${catCount} розділів`;
   document.getElementById("kpiUsed").textContent = totalUsed;
-  document.getElementById("kpiUsedMeta").textContent = `${usedPct}% от общего лимита`;
+  document.getElementById("kpiUsedMeta").textContent = `${usedPct}% від загального ліміту`;
   document.getElementById("kpiFree").textContent = totalFree;
-  document.getElementById("kpiFreeMeta").textContent = `${freePct}% доступно к размещению`;
+  document.getElementById("kpiFreeMeta").textContent = `${freePct}% доступно до розміщення`;
   document.getElementById("kpiActiveSubs").textContent = `${activeSubs} / ${state.items.length}`;
-  document.getElementById("kpiAlertsMeta").textContent = `${fullSubs} исчерпано • ${lowSubs} на грани (1 слот)`;
+  document.getElementById("kpiAlertsMeta").textContent = `${fullSubs} вичерпано • ${lowSubs} на межі (1 слот)`;
 }
 
 function renderCategoryChips() {
@@ -578,7 +578,7 @@ function renderCategoryChips() {
   const allActive = state.selectedCategory === "ALL";
 
   let html = `<button type="button" class="cat-chip ${allActive ? "active" : ""}" data-cat="ALL">
-    <span>Все разделы</span>
+    <span>Усі розділи</span>
     <span class="cat-chip-count">${state.items.length}</span>
   </button>`;
 
@@ -618,7 +618,7 @@ function renderCategorySummary() {
         <div class="progress-fill" style="width: ${pct.toFixed(1)}%; background: ${color};"></div>
       </div>
       <div class="cat-row-foot">
-        <span>Свободно: <strong>${c.free}</strong></span>
+        <span>Вільно: <strong>${c.free}</strong></span>
         <span>${c.subCount} рубр. • ${pct.toFixed(1)}%</span>
       </div>
     </div>`;
@@ -686,16 +686,16 @@ function renderSubcategories() {
   const countEl = document.getElementById("subListCount");
 
   titleEl.textContent = state.selectedCategory === "ALL"
-    ? "Все подкатегории"
+    ? "Усі підкатегорії"
     : state.selectedCategory;
 
   const filtered = getFilteredAndSortedItems();
-  countEl.textContent = `Найдено: ${filtered.length} из ${state.items.length}`;
+  countEl.textContent = `Знайдено: ${filtered.length} з ${state.items.length}`;
 
   if (filtered.length === 0) {
     grid.innerHTML = `<div class="empty-state">
-      Ничего не найдено по текущим фильтрам.<br>
-      <span style="font-size: 0.78rem; color: var(--text-muted);">Попробуйте очистить поиск или выбрать «Все».</span>
+      Нічого не знайдено за поточними фільтрами.<br>
+      <span style="font-size: 0.78rem; color: var(--text-muted);">Спробуйте очистити пошук або вибрати «Усі».</span>
     </div>`;
     return;
   }
@@ -711,16 +711,16 @@ function renderSubcategories() {
     else if (isLow) cardClass += " is-low";
 
     let remBadgeClass = "rem-ok";
-    let remText = `своб. ${item.rem}`;
+    let remText = `вільно ${item.rem}`;
     if (isClosed) {
       remBadgeClass = "rem-full";
-      remText = "лимит 0";
+      remText = "ліміт 0";
     } else if (isFull) {
       remBadgeClass = "rem-full";
-      remText = "лимит 100%";
+      remText = "ліміт 100%";
     } else if (isLow) {
       remBadgeClass = "rem-low";
-      remText = "остался 1";
+      remText = "залишився 1";
     }
 
     const pct = item.limit > 0 ? Math.min(100, (item.used / item.limit) * 100) : 100;
@@ -735,13 +735,13 @@ function renderSubcategories() {
         <div class="sub-numbers-row">
           <div class="sub-counter">
             Активно:
-            <span class="editable-val" contenteditable="true" data-type="used" title="Кликните для ввода">${item.used}</span>
-            / <span class="editable-val" contenteditable="true" data-type="limit" title="Кликните для ввода">${item.limit}</span>
+            <span class="editable-val" contenteditable="true" data-type="used" title="Клікніть для вводу">${item.used}</span>
+            / <span class="editable-val" contenteditable="true" data-type="limit" title="Клікніть для вводу">${item.limit}</span>
           </div>
           <div class="stepper">
-            <button type="button" class="step-btn dec-btn" title="Уменьшить" ${item.used <= 0 ? "disabled" : ""}>−</button>
+            <button type="button" class="step-btn dec-btn" title="Зменшити" ${item.used <= 0 ? "disabled" : ""}>−</button>
             <span class="step-rem ${remBadgeClass}">${remText}</span>
-            <button type="button" class="step-btn inc-btn" title="Увеличить" ${item.used >= item.limit ? "disabled" : ""}>+</button>
+            <button type="button" class="step-btn inc-btn" title="Збільшити" ${item.used >= item.limit ? "disabled" : ""}>+</button>
           </div>
         </div>
         <div class="progress-track" style="margin-top: 7px; height: 4px;">
@@ -815,35 +815,35 @@ function renderSubcategories() {
 
 function exportToExcel() {
   if (typeof XLSX === "undefined") {
-    showBanner("Библиотека XLSX не загрузилась (проверьте сеть или используйте JSON).", true);
+    showBanner("Бібліотека XLSX не завантажилась (перевірте мережу або використовуйте JSON).", true);
     return;
   }
 
   const rows = state.items.map(item => ({
-    "Категория": item.category,
-    "Подкатегория": item.subcategory,
+    "Категорія": item.category,
+    "Підкатегорія": item.subcategory,
     "Активно": item.used,
-    "Лимит": item.limit,
-    "Свободно": Math.max(0, item.limit - item.used)
+    "Ліміт": item.limit,
+    "Вільно": Math.max(0, item.limit - item.used)
   }));
 
   const cats = getCategories().map(c => ({
-    "Категория": c.name,
+    "Категорія": c.name,
     "Рубрик": c.subCount,
     "Активно": c.used,
-    "Лимит": c.limit,
-    "Свободно": c.free
+    "Ліміт": c.limit,
+    "Вільно": c.free
   }));
 
   const wb = XLSX.utils.book_new();
   const wsItems = XLSX.utils.json_to_sheet(rows);
   const wsCats = XLSX.utils.json_to_sheet(cats);
-  XLSX.utils.book_append_sheet(wb, wsItems, "Подкатегории");
-  XLSX.utils.book_append_sheet(wb, wsCats, "По категориям");
+  XLSX.utils.book_append_sheet(wb, wsItems, "Підкатегорії");
+  XLSX.utils.book_append_sheet(wb, wsCats, "За категоріями");
 
   const dateStr = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(wb, `olx_limits_${dateStr}.xlsx`);
-  showBanner(`Файл olx_limits_${dateStr}.xlsx сохранён (${state.items.length} рубрик).`);
+  showBanner(`Файл olx_limits_${dateStr}.xlsx збережено (${state.items.length} рубрик).`);
 }
 
 function parseExcelRow(row) {
@@ -870,7 +870,7 @@ function parseExcelRow(row) {
   const used = Math.min(limit, Math.max(0, parseInt(usedRaw, 10) || 0));
 
   return {
-    category: category ? String(category).trim() : "Без раздела",
+    category: category ? String(category).trim() : "Без розділу",
     subcategory: String(subcategory).trim(),
     limit,
     used
@@ -880,7 +880,7 @@ function parseExcelRow(row) {
 function handleExcelFile(file) {
   if (!file) return;
   if (typeof XLSX === "undefined") {
-    showBanner("Библиотека XLSX не загрузилась (проверьте доступ к CDN).", true);
+    showBanner("Бібліотека XLSX не завантажилась (перевірте доступ до CDN).", true);
     return;
   }
 
@@ -901,7 +901,7 @@ function handleExcelFile(file) {
       }
 
       if (imported.length === 0) {
-        showBanner("Не найдено строк с рубриками/лимитами. Проверьте заголовки столбцов в файле.", true);
+        showBanner("Не знайдено рядків з рубриками/лімітами. Перевірте заголовки стовпців у файлі.", true);
         return;
       }
 
@@ -909,9 +909,9 @@ function handleExcelFile(file) {
       state.selectedCategory = "ALL";
       saveItems();
       renderAll();
-      showBanner(`Загружено ${imported.length} рубрик из файла «${file.name}».`);
+      showBanner(`Завантажено ${imported.length} рубрик з файлу «${file.name}».`);
     } catch (err) {
-      showBanner("Ошибка чтения Excel-файла: " + err.message, true);
+      showBanner("Помилка читання Excel-файлу: " + err.message, true);
     }
   };
   reader.readAsArrayBuffer(file);
@@ -970,7 +970,7 @@ document.getElementById("resetBtn").addEventListener("click", () => {
   document.querySelectorAll(".pill").forEach(p => p.classList.toggle("active", p.getAttribute("data-status") === "all"));
   localStorage.removeItem(STORAGE_KEY);
   renderAll();
-  showBanner("Данные возвращены к исходным значениям.");
+  showBanner("Дані повернуто до початкових значень.");
 });
 
 document.getElementById("exportJsonBtn").addEventListener("click", () => {
@@ -982,6 +982,10 @@ document.getElementById("exportJsonBtn").addEventListener("click", () => {
 
 state.items = loadItems();
 renderAll();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>
