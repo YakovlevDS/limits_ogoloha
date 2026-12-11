@@ -1,20 +1,28 @@
 {
+  "id": "./index.html",
   "name": "Інфопанель лімітів OLX",
   "short_name": "Ліміти OLX",
-  "start_url": "index.html",
+  "description": "Ліміти безкоштовних оголошень OLX: редагування, фільтри, імпорт і експорт Excel.",
+  "lang": "uk",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0b1120",
   "theme_color": "#0b1120",
+  "categories": ["productivity", "business"],
   "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "name": "Віджет",
+      "short_name": "Віджет",
+      "description": "Компактний вигляд для робочого столу",
+      "url": "./index.html?widget=1",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

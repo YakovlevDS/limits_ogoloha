@@ -1,312 +1,329 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="uk" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Інфопанель лімітів OLX</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<meta name="theme-color" content="#0b1120">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  // Тема застосовується до першого малювання, щоб не було «спалаху»
+  (function () {
+    try {
+      var t = localStorage.getItem("limits_theme");
+      if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+<script src="vendor/xlsx.full.min.js"></script>
 <style>
-  :root {
-    --bg-canvas: #0b1120;
-    --bg-surface: rgba(15, 23, 42, 0.78);
-    --bg-card: rgba(30, 41, 59, 0.62);
-    --bg-card-hover: rgba(30, 41, 59, 0.92);
-    --border-subtle: rgba(148, 163, 184, 0.16);
-    --border-accent: rgba(56, 189, 248, 0.45);
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --accent-sky: #38bdf8;
-    --accent-indigo: #818cf8;
-    --accent-emerald: #34d399;
-    --accent-amber: #fbbf24;
-    --accent-rose: #fb7185;
-    --radius-lg: 16px;
-    --radius-md: 12px;
-    --radius-sm: 8px;
-    --shadow-card: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
+  :root, :root[data-theme="dark"] {
+    --bg-canvas: #0b1120; --bg-glow1: #312e81; --bg-glow2: #0e7490;
+    --bg-surface: rgba(15, 23, 42, 0.72); --bg-card: rgba(30, 41, 59, 0.62); --bg-card-hover: rgba(30, 41, 59, 0.92);
+    --bg-input: rgba(11, 17, 32, 0.72); --bg-track: rgba(15, 23, 42, 0.85);
+    --bg-chip: rgba(15, 23, 42, 0.55); --bg-pill: rgba(30, 41, 59, 0.45); --bg-soft: rgba(148, 163, 184, 0.08);
+    --border-subtle: rgba(148, 163, 184, 0.18); --border-accent: rgba(56, 189, 248, 0.5);
+    --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #64748b;
+    --accent-sky: #38bdf8; --accent-indigo: #818cf8; --accent-emerald: #34d399; --accent-amber: #fbbf24; --accent-rose: #fb7185;
+    --accent-grad: linear-gradient(135deg, #6366f1, #22d3ee);
+    --on-accent: #061224;
+    --ok-bg: rgba(16, 185, 129, 0.14); --ok-border: rgba(52, 211, 153, 0.4); --ok-fg: #a7f3d0;
+    --err-bg: rgba(244, 63, 94, 0.16); --err-border: rgba(251, 113, 133, 0.5); --err-fg: #fecdd3;
+    --shadow-card: 0 14px 34px -12px rgba(0, 0, 0, 0.6);
+    --cube-line: rgba(165, 180, 252, 0.55); --cube-bg: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(34, 211, 238, 0.12));
+    --radius-lg: 18px; --radius-md: 14px; --radius-sm: 9px;
+  }
+  :root[data-theme="light"] {
+    --bg-canvas: #eef2ff; --bg-glow1: #c7d2fe; --bg-glow2: #a5f3fc;
+    --bg-surface: rgba(255, 255, 255, 0.78); --bg-card: rgba(255, 255, 255, 0.82); --bg-card-hover: #ffffff;
+    --bg-input: rgba(255, 255, 255, 0.92); --bg-track: rgba(15, 23, 42, 0.1);
+    --bg-chip: rgba(255, 255, 255, 0.7); --bg-pill: rgba(255, 255, 255, 0.65); --bg-soft: rgba(15, 23, 42, 0.05);
+    --border-subtle: rgba(15, 23, 42, 0.13); --border-accent: rgba(2, 132, 199, 0.55);
+    --text-primary: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+    --accent-sky: #0284c7; --accent-indigo: #4f46e5; --accent-emerald: #059669; --accent-amber: #b45309; --accent-rose: #e11d48;
+    --on-accent: #ffffff;
+    --ok-bg: rgba(5, 150, 105, 0.12); --ok-border: rgba(5, 150, 105, 0.4); --ok-fg: #065f46;
+    --err-bg: rgba(225, 29, 72, 0.1); --err-border: rgba(225, 29, 72, 0.45); --err-fg: #9f1239;
+    --shadow-card: 0 14px 30px -14px rgba(30, 41, 90, 0.35);
+    --cube-line: rgba(79, 70, 229, 0.4); --cube-bg: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(34, 211, 238, 0.1));
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html { color-scheme: dark; }
+  html[data-theme="light"] { color-scheme: light; }
 
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-    background: var(--bg-canvas);
-    color: var(--text-primary);
-    min-height: 100vh;
-    padding: 20px 16px 36px;
-    line-height: 1.45;
+    color: var(--text-primary); min-height: 100vh; line-height: 1.45;
+    padding: 20px 16px 36px; overflow-x: hidden;
+    background:
+      radial-gradient(1100px 650px at 12% -10%, var(--bg-glow1) 0%, transparent 60%),
+      radial-gradient(900px 600px at 100% 110%, var(--bg-glow2) 0%, transparent 55%),
+      var(--bg-canvas);
+    background-attachment: fixed;
+    transition: background-color .3s, color .3s;
   }
 
-  .app-shell { max-width: 1120px; margin: 0 auto; }
+  /* ---------- 3D-фон ---------- */
+  #scene { position: fixed; inset: 0; perspective: 900px; pointer-events: none; overflow: hidden; z-index: 0; }
+  .cube { position: absolute; width: var(--s); height: var(--s); transform-style: preserve-3d;
+          animation: spin var(--d) linear infinite, float calc(var(--d) * .6) ease-in-out infinite alternate;
+          animation-delay: var(--dl); opacity: .5; }
+  .cube i { position: absolute; inset: 0; border: 1px solid var(--cube-line); background: var(--cube-bg); }
+  .cube i:nth-child(1) { transform: rotateY(0deg)   translateZ(calc(var(--s) / 2)); }
+  .cube i:nth-child(2) { transform: rotateY(90deg)  translateZ(calc(var(--s) / 2)); }
+  .cube i:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+  .cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+  .cube i:nth-child(5) { transform: rotateX(90deg)  translateZ(calc(var(--s) / 2)); }
+  .cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+  @keyframes spin { from { transform: rotateX(0) rotateY(0) rotateZ(0); } to { transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg); } }
+  @keyframes float { from { margin-top: -18px; } to { margin-top: 18px; } }
+  @keyframes rise { from { opacity: 0; translate: 0 26px; } }
 
+  .app-shell { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; }
+
+  /* ---------- шапка ---------- */
   .top-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-    background: var(--bg-surface);
-    backdrop-filter: blur(14px);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    padding: 18px 22px;
-    margin-bottom: 16px;
-    box-shadow: var(--shadow-card);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    background: var(--bg-surface); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+    padding: 16px 20px; margin-bottom: 16px; box-shadow: var(--shadow-card);
+    animation: rise .7s cubic-bezier(.2, .8, .2, 1) both;
   }
-
-  .brand-title {
-    font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em;
-    display: flex; align-items: center; gap: 10px;
-  }
-
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .logo { width: 30px; height: 30px; perspective: 220px; flex: none; margin: 0 4px; }
+  .logo .cube { position: relative; --s: 24px; opacity: 1; animation: spin 9s linear infinite; }
+  .brand-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .brand-badge {
-    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.06em; color: var(--accent-sky);
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.3);
-    padding: 3px 9px; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-sky);
+    background: var(--bg-soft); border: 1px solid var(--border-accent); padding: 3px 9px; border-radius: 999px;
   }
-
-  .brand-sub { color: var(--text-secondary); font-size: 0.86rem; margin-top: 3px; }
-
+  .brand-sub { color: var(--text-secondary); font-size: 0.85rem; margin-top: 3px; }
   .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
   .btn {
-    appearance: none; border: 1px solid var(--border-subtle);
-    background: var(--bg-card); color: var(--text-primary);
-    padding: 8px 13px; border-radius: var(--radius-sm);
-    font-size: 0.82rem; font-weight: 600; cursor: pointer;
-    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
-    display: inline-flex; align-items: center; gap: 6px;
+    appearance: none; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary);
+    padding: 8px 13px; border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+    display: inline-flex; align-items: center; gap: 6px; font-family: inherit;
   }
+  .btn:hover { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-2px); box-shadow: 0 10px 18px -12px var(--accent-sky); }
+  .btn:active { transform: translateY(0) scale(.97); }
+  .btn-primary { background: var(--accent-grad); color: #fff; border-color: transparent; }
+  .btn-primary:hover { background: var(--accent-grad); filter: brightness(1.08); }
+  .btn-excel-import { color: var(--accent-sky); border-color: var(--border-accent); }
+  .btn-reset { color: var(--accent-amber); }
+  .btn-icon { padding: 8px 11px; font-size: 1rem; line-height: 1; }
 
-  .btn:hover { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-1px); }
-
-  .btn-excel-import {
-    color: var(--accent-sky);
-    border-color: rgba(56, 189, 248, 0.35);
-    background: rgba(56, 189, 248, 0.08);
-  }
-
-  .btn-reset { color: var(--accent-amber); border-color: rgba(251, 191, 36, 0.25); }
+  .seg { display: inline-flex; border: 1px solid var(--border-subtle); border-radius: 999px; overflow: hidden; background: var(--bg-card); }
+  .seg-btn { border: 0; background: transparent; color: var(--text-secondary); padding: 7px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .seg-btn.on { background: var(--accent-grad); color: #fff; }
 
   .status-banner {
-    display: none;
-    margin-bottom: 14px;
-    padding: 10px 14px;
-    border-radius: var(--radius-sm);
-    font-size: 0.82rem;
-    font-weight: 600;
-    border: 1px solid rgba(52, 211, 153, 0.35);
-    background: rgba(16, 185, 129, 0.12);
-    color: #a7f3d0;
+    display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: var(--radius-sm);
+    font-size: 0.82rem; font-weight: 600; border: 1px solid var(--ok-border); background: var(--ok-bg); color: var(--ok-fg);
   }
+  .status-banner.error { border-color: var(--err-border); background: var(--err-bg); color: var(--err-fg); }
 
-  .status-banner.error {
-    border-color: rgba(251, 113, 133, 0.45);
-    background: rgba(244, 63, 94, 0.14);
-    color: #fecdd3;
-  }
-
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-
+  /* ---------- KPI ---------- */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; perspective: 900px; }
   .kpi-card {
-    background: var(--bg-surface); backdrop-filter: blur(12px);
+    background: var(--bg-surface); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
     padding: 15px 16px; position: relative; overflow: hidden; box-shadow: var(--shadow-card);
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .18s ease-out;
+    animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 80ms + 80ms);
   }
-
-  .kpi-card::before {
-    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-    background: var(--kpi-color, var(--accent-sky));
-  }
-
-  .kpi-label {
-    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 6px;
-  }
-
+  .kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--kpi-color, var(--accent-sky)); }
+  .kpi-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 6px; }
   .kpi-value { font-size: 1.65rem; font-weight: 800; line-height: 1.1; color: var(--text-primary); }
   .kpi-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 5px; }
 
+  /* ---------- фільтри ---------- */
   .controls-panel {
-    background: var(--bg-surface); backdrop-filter: blur(12px);
+    background: var(--bg-surface); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
     padding: 14px 16px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;
+    animation: rise .7s cubic-bezier(.2, .8, .2, 1) .35s both;
   }
-
   .controls-top { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
-
   .search-box { flex: 1 1 260px; position: relative; }
-
   .search-input {
-    width: 100%; background: rgba(11, 17, 32, 0.72);
-    border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
-    padding: 9px 12px 9px 34px; color: var(--text-primary); font-size: 0.86rem; outline: none;
+    width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+    padding: 9px 12px 9px 34px; color: var(--text-primary); font-size: 0.86rem; outline: none; font-family: inherit;
   }
-
-  .search-input:focus { border-color: var(--accent-sky); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); }
-
-  .search-icon {
-    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
-    color: var(--text-muted); font-size: 0.85rem; pointer-events: none;
-  }
-
+  .search-input:focus { border-color: var(--accent-sky); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.85rem; pointer-events: none; }
   .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-
   .pill {
-    border: 1px solid var(--border-subtle); background: rgba(30, 41, 59, 0.45);
-    color: var(--text-secondary); padding: 6px 11px; border-radius: 999px; font-size: 0.78rem;
-    font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    border: 1px solid var(--border-subtle); background: var(--bg-pill); color: var(--text-secondary);
+    padding: 6px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all .15s ease; font-family: inherit;
   }
-
-  .pill:hover { color: var(--text-primary); border-color: rgba(148, 163, 184, 0.35); }
-  .pill.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent-sky); color: #e0f2fe; }
-
-  .cat-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px solid rgba(148, 163, 184, 0.1); }
-
+  .pill:hover { color: var(--text-primary); border-color: var(--border-accent); }
+  .pill.active { background: var(--accent-grad); border-color: transparent; color: #fff; }
+  .cat-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
   .cat-chip {
-    border: 1px solid rgba(148, 163, 184, 0.14); background: rgba(15, 23, 42, 0.55);
-    color: var(--text-secondary); padding: 5px 10px; border-radius: var(--radius-sm);
-    font-size: 0.76rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border-subtle); background: var(--bg-chip); color: var(--text-secondary);
+    padding: 5px 10px; border-radius: var(--radius-sm); font-size: 0.76rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; font-family: inherit; transition: all .15s ease;
   }
+  .cat-chip:hover { color: var(--text-primary); border-color: var(--border-accent); transform: translateY(-1px); }
+  .cat-chip.active { background: var(--bg-soft); border-color: var(--accent-indigo); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--accent-indigo); }
+  .cat-chip-count { font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: var(--bg-soft); color: var(--text-primary); }
 
-  .cat-chip:hover { color: var(--text-primary); border-color: rgba(148, 163, 184, 0.35); }
-  .cat-chip.active { background: rgba(129, 140, 248, 0.2); border-color: var(--accent-indigo); color: #eef2ff; }
-
-  .cat-chip-count {
-    font-size: 0.7rem; padding: 1px 6px; border-radius: 999px;
-    background: rgba(255, 255, 255, 0.07); color: var(--text-primary);
-  }
-
+  /* ---------- основна сітка ---------- */
   .main-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; }
-
   .panel-card {
-    background: var(--bg-surface); backdrop-filter: blur(12px);
-    border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 15px;
+    background: var(--bg-surface); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 15px; box-shadow: var(--shadow-card);
+    animation: rise .7s cubic-bezier(.2, .8, .2, 1) .45s both;
   }
-
   .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
-  .panel-title { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
+  .panel-title { font-size: 0.92rem; font-weight: 700; }
   .panel-subtitle { font-size: 0.74rem; color: var(--text-muted); }
 
   .cat-list { display: flex; flex-direction: column; gap: 8px; }
-
   .cat-row {
-    border: 1px solid rgba(148, 163, 184, 0.12); background: var(--bg-card);
-    border-radius: var(--radius-sm); padding: 10px 12px; cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    border: 1px solid var(--border-subtle); background: var(--bg-card); border-radius: var(--radius-sm);
+    padding: 10px 12px; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .12s ease;
   }
-
-  .cat-row:hover { background: var(--bg-card-hover); border-color: rgba(148, 163, 184, 0.3); transform: translateX(2px); }
-  .cat-row.selected { border-color: var(--accent-sky); background: rgba(56, 189, 248, 0.1); }
-
+  .cat-row:hover { background: var(--bg-card-hover); border-color: var(--border-accent); transform: translateX(3px); }
+  .cat-row.selected { border-color: var(--accent-sky); box-shadow: inset 0 0 0 1px var(--accent-sky); }
   .cat-row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
-  .cat-row-name { font-size: 0.84rem; font-weight: 700; color: var(--text-primary); }
+  .cat-row-name { font-size: 0.84rem; font-weight: 700; }
   .cat-row-stat { font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
-
-  .progress-track { height: 6px; background: rgba(15, 23, 42, 0.85); border-radius: 999px; overflow: hidden; }
-  .progress-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
-
+  .progress-track { height: 6px; background: var(--bg-track); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
   .cat-row-foot { display: flex; justify-content: space-between; font-size: 0.71rem; color: var(--text-muted); margin-top: 4px; }
 
   .sort-select {
-    background: rgba(11, 17, 32, 0.78); border: 1px solid var(--border-subtle);
-    color: var(--text-primary); border-radius: var(--radius-sm); padding: 6px 10px;
-    font-size: 0.78rem; outline: none; cursor: pointer;
+    background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-primary);
+    border-radius: var(--radius-sm); padding: 6px 10px; font-size: 0.78rem; outline: none; cursor: pointer; font-family: inherit;
   }
-
   .sub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-
   .sub-card {
-    background: var(--bg-card); border: 1px solid rgba(148, 163, 184, 0.14);
-    border-radius: var(--radius-sm); padding: 11px 12px; display: flex;
-    flex-direction: column; justify-content: space-between; gap: 8px;
+    background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+    padding: 11px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    transition: transform .15s ease, border-color .15s ease;
   }
-
-  .sub-card.is-full { border-color: rgba(251, 113, 133, 0.38); }
-  .sub-card.is-low { border-color: rgba(251, 191, 36, 0.35); }
+  .sub-card:hover { transform: translateY(-2px); border-color: var(--border-accent); }
+  .sub-card.is-full { border-color: var(--err-border); }
+  .sub-card.is-low { border-color: rgba(251, 191, 36, 0.5); }
   .sub-card.is-closed { opacity: 0.72; border-style: dashed; }
-
   .sub-cat-tag { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-sky); font-weight: 700; margin-bottom: 2px; }
-  .sub-title { font-size: 0.86rem; font-weight: 700; color: var(--text-primary); word-break: break-word; }
-
+  .sub-title { font-size: 0.86rem; font-weight: 700; word-break: break-word; }
   .sub-numbers-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; }
   .sub-counter { font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; }
-
   .editable-val {
-    display: inline-block; padding: 1px 4px; border-radius: 4px;
-    background: rgba(11, 17, 32, 0.6); border: 1px dashed rgba(56, 189, 248, 0.4);
-    cursor: text; font-weight: 700; outline: none; color: var(--accent-sky);
+    display: inline-block; padding: 1px 4px; border-radius: 4px; background: var(--bg-input);
+    border: 1px dashed var(--border-accent); cursor: text; font-weight: 700; outline: none; color: var(--accent-sky);
   }
-  .editable-val:focus {
-    background: rgba(56, 189, 248, 0.2); border-style: solid; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
-  }
-
-  .stepper { display: inline-flex; align-items: center; gap: 4px; background: rgba(11, 17, 32, 0.75); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 7px; padding: 2px; }
-
+  .editable-val:focus { background: var(--bg-soft); border-style: solid; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3); }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 2px; }
   .step-btn {
-    width: 24px; height: 24px; border: none; border-radius: 5px;
-    background: rgba(51, 65, 85, 0.65); color: var(--text-primary);
-    font-size: 0.9rem; font-weight: 700; cursor: pointer; display: inline-flex;
-    align-items: center; justify-content: center;
+    width: 24px; height: 24px; border: none; border-radius: 6px; background: var(--bg-soft); color: var(--text-primary);
+    font-size: 0.9rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-family: inherit;
   }
-  .step-btn:hover:not(:disabled) { background: var(--accent-sky); color: #061224; }
+  .step-btn:hover:not(:disabled) { background: var(--accent-sky); color: var(--on-accent); }
   .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
   .step-rem { min-width: 48px; text-align: center; font-size: 0.74rem; font-weight: 700; padding: 0 4px; }
-  .rem-ok { color: var(--accent-emerald); }
-  .rem-low { color: var(--accent-amber); }
-  .rem-full { color: var(--accent-rose); }
+  .rem-ok { color: var(--accent-emerald); } .rem-low { color: var(--accent-amber); } .rem-full { color: var(--accent-rose); }
+  .empty-state { grid-column: 1 / -1; text-align: center; padding: 36px 16px; color: var(--text-secondary); border: 1px dashed var(--border-subtle); border-radius: var(--radius-sm); }
 
-  .empty-state { grid-column: 1 / -1; text-align: center; padding: 36px 16px; color: var(--text-secondary); border: 1px dashed rgba(148, 163, 184, 0.22); border-radius: var(--radius-sm); }
+  /* ---------- низ ---------- */
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+  .btn-support { background: linear-gradient(135deg, #ec4899, #f97316); color: #fff; border-color: transparent; }
+  .btn-support:hover { background: linear-gradient(135deg, #ec4899, #f97316); filter: brightness(1.08); box-shadow: 0 12px 20px -12px #ec4899; }
+  .footer-note { flex: 1 1 260px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 0.76rem; }
 
-  .footer-note { margin-top: 16px; padding: 12px 16px; border-radius: var(--radius-md); background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.12); color: var(--text-muted); font-size: 0.76rem; }
+  /* ---------- віджет (компактний вигляд) ---------- */
+  .w-only { display: none; }
+  .alert-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--border-subtle); font-size: 0.82rem; }
+  .alert-row:first-child { border-top: 0; }
+  .alert-name { font-weight: 600; word-break: break-word; }
+  .alert-cat { color: var(--text-muted); font-size: 0.72rem; }
+  .alert-state { font-weight: 700; white-space: nowrap; }
+  .popped-note { position: relative; z-index: 1; max-width: 520px; margin: 40px auto; text-align: center; padding: 22px; border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+
+  body.widget { padding: 10px; }
+  body.widget .app-shell { max-width: 440px; }
+  body.widget #scene, body.widget .controls-panel, body.widget .sub-panel, body.widget .brand-sub,
+  body.widget .brand-badge, body.widget .full-only, body.widget .foot { display: none !important; }
+  body.widget .w-only { display: block; }
+  body.widget .btn.w-only { display: inline-flex; }
+  body.widget .top-bar { padding: 10px 12px; margin-bottom: 10px; }
+  body.widget .brand-title { font-size: 1rem; }
+  body.widget .main-grid { display: block; }
+  body.widget .main-grid > * + * { margin-top: 10px; }
+  body.widget .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  body.widget .kpi-card { padding: 10px 12px; }
+  body.widget .kpi-value { font-size: 1.3rem; }
+  body.widget .cat-row { cursor: default; }
+  body.widget .cat-row:hover { transform: none; }
+  body.pip #fullBtn, body.pip #popBtn { display: none !important; }
 
   @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .sub-grid { grid-template-columns: 1fr; } .kpi-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .sub-grid { grid-template-columns: 1fr; } .kpi-grid { grid-template-columns: 1fr; } .brand-sub { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .cube, .logo .cube, .top-bar, .kpi-card, .controls-panel, .panel-card { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<div class="app-shell">
+<div id="scene" aria-hidden="true"></div>
+
+<div class="app-shell" id="shell">
   <header class="top-bar">
-    <div>
-      <div class="brand-title">
-        <span>Інфопанель лімітів OLX</span>
-        <span class="brand-badge">Interactive</span>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div>
+        <div class="brand-title"><span data-i18n="appTitle"></span><span class="brand-badge">Interactive</span></div>
+        <p class="brand-sub" data-i18n="subtitle"></p>
       </div>
-      <p class="brand-sub">Редагування чисел, фільтрація та надійний імпорт з Excel.</p>
     </div>
     <div class="header-actions">
-      <button type="button" class="btn btn-excel-import" id="importExcelBtn">📥 Завантажити Excel</button>
-      <button type="button" class="btn btn-reset" id="resetBtn">Скинути</button>
+      <div class="seg" role="group" aria-label="Language">
+        <button type="button" class="seg-btn" id="langUk">UA</button>
+        <button type="button" class="seg-btn" id="langEn">EN</button>
+      </div>
+      <button type="button" class="btn btn-icon" id="themeBtn"></button>
+      <button type="button" class="btn full-only" id="widgetBtn" data-i18n="widgetBtn"></button>
+      <button type="button" class="btn w-only" id="fullBtn" data-i18n="fullBtn"></button>
+      <button type="button" class="btn" id="popBtn" data-i18n="popBtn" hidden></button>
+      <button type="button" class="btn btn-primary full-only" id="installBtn" data-i18n="installBtn" hidden></button>
+      <button type="button" class="btn btn-excel-import full-only" id="importExcelBtn" data-i18n="importBtn"></button>
+      <button type="button" class="btn btn-excel-import full-only" id="exportExcelBtn" data-i18n="exportBtn"></button>
+      <button type="button" class="btn btn-reset full-only" id="resetBtn" data-i18n="resetBtn"></button>
       <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display: none;">
     </div>
   </header>
 
-  <div class="status-banner" id="statusBanner"></div>
+  <div class="status-banner" id="statusBanner" role="status"></div>
 
   <section class="kpi-grid">
-    <div class="kpi-card" style="--kpi-color: var(--accent-sky);">
-      <div class="kpi-label">Загальний ліміт</div>
+    <div class="kpi-card" style="--kpi-color: var(--accent-sky); --i: 0;">
+      <div class="kpi-label" data-i18n="kpiTotal"></div>
       <div class="kpi-value" id="kpiLimit">0</div>
-      <div class="kpi-meta" id="kpiLimitMeta">безкоштовних слотів</div>
+      <div class="kpi-meta" id="kpiLimitMeta"></div>
     </div>
-    <div class="kpi-card" style="--kpi-color: var(--accent-amber);">
-      <div class="kpi-label">Активно зараз</div>
+    <div class="kpi-card" style="--kpi-color: var(--accent-amber); --i: 1;">
+      <div class="kpi-label" data-i18n="kpiActive"></div>
       <div class="kpi-value" id="kpiUsed" style="color: var(--accent-amber);">0</div>
-      <div class="kpi-meta" id="kpiUsedMeta">0% використано</div>
+      <div class="kpi-meta" id="kpiUsedMeta"></div>
     </div>
-    <div class="kpi-card" style="--kpi-color: var(--accent-emerald);">
-      <div class="kpi-label">Вільно слотів</div>
+    <div class="kpi-card" style="--kpi-color: var(--accent-emerald); --i: 2;">
+      <div class="kpi-label" data-i18n="kpiFree"></div>
       <div class="kpi-value" id="kpiFree" style="color: var(--accent-emerald);">0</div>
-      <div class="kpi-meta" id="kpiFreeMeta">0% доступно</div>
+      <div class="kpi-meta" id="kpiFreeMeta"></div>
     </div>
-    <div class="kpi-card" style="--kpi-color: var(--accent-indigo);">
-      <div class="kpi-label">Рубрики в роботі</div>
+    <div class="kpi-card" style="--kpi-color: var(--accent-indigo); --i: 3;">
+      <div class="kpi-label" data-i18n="kpiSubs"></div>
       <div class="kpi-value" id="kpiActiveSubs" style="color: var(--accent-indigo);">0</div>
-      <div class="kpi-meta" id="kpiAlertsMeta">0 вичерпано • 0 на межі</div>
+      <div class="kpi-meta" id="kpiAlertsMeta"></div>
     </div>
   </section>
 
@@ -314,14 +331,14 @@
     <div class="controls-top">
       <div class="search-box">
         <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" class="search-input" placeholder="Пошук за назвою рубрики або розділу...">
+        <input type="text" id="searchInput" class="search-input" data-i18n-ph="searchPh" autocomplete="off">
       </div>
       <div class="filter-pills">
-        <button type="button" class="pill active" data-status="all">Усі</button>
-        <button type="button" class="pill" data-status="active">З оголошеннями</button>
-        <button type="button" class="pill" data-status="low">Залишок ≤ 1</button>
-        <button type="button" class="pill" data-status="full">Вичерпані</button>
-        <button type="button" class="pill" data-status="free">Є резерв</button>
+        <button type="button" class="pill active" data-status="all" data-i18n="pillAll"></button>
+        <button type="button" class="pill" data-status="active" data-i18n="pillActive"></button>
+        <button type="button" class="pill" data-status="low" data-i18n="pillLow"></button>
+        <button type="button" class="pill" data-status="full" data-i18n="pillFull"></button>
+        <button type="button" class="pill" data-status="free" data-i18n="pillFree"></button>
       </div>
     </div>
     <div class="cat-strip" id="categoryChips"></div>
@@ -331,33 +348,46 @@
     <aside class="panel-card">
       <div class="panel-header">
         <div>
-          <div class="panel-title">Розділи</div>
-          <div class="panel-subtitle">Клікніть для фільтрації</div>
+          <div class="panel-title" data-i18n="sectionsTitle"></div>
+          <div class="panel-subtitle" data-i18n="sectionsSub"></div>
         </div>
-        <button type="button" class="btn" id="clearCatBtn" style="padding: 5px 9px; font-size: 0.74rem; display: none;">Усі розділи</button>
+        <button type="button" class="btn" id="clearCatBtn" style="padding: 5px 9px; font-size: 0.74rem; display: none;" data-i18n="allSections"></button>
       </div>
       <div class="cat-list" id="categorySummaryList"></div>
     </aside>
 
-    <main class="panel-card">
+    <section class="panel-card w-only" id="alertsPanel">
+      <div class="panel-header"><div class="panel-title" data-i18n="alertsTitle"></div></div>
+      <div id="alertsList"></div>
+    </section>
+
+    <main class="panel-card sub-panel">
       <div class="panel-header">
         <div>
-          <div class="panel-title" id="subListTitle">Підкатегорії</div>
-          <div class="panel-subtitle" id="subListCount">Показано: 0</div>
+          <div class="panel-title" id="subListTitle"></div>
+          <div class="panel-subtitle" id="subListCount"></div>
         </div>
         <select id="sortSelect" class="sort-select">
-          <option value="default">Порядок таблиці</option>
-          <option value="used_desc">Спочатку активні (↓)</option>
-          <option value="rem_desc">Більше вільних слотів (↓)</option>
-          <option value="rem_asc">Менше вільних слотів (↑)</option>
-          <option value="limit_desc">Більше ліміт (↓)</option>
-          <option value="name_asc">За алфавітом (А–Я)</option>
+          <option value="default" data-i18n="sortDefault"></option>
+          <option value="used_desc" data-i18n="sortUsed"></option>
+          <option value="rem_desc" data-i18n="sortRemDesc"></option>
+          <option value="rem_asc" data-i18n="sortRemAsc"></option>
+          <option value="limit_desc" data-i18n="sortLimit"></option>
+          <option value="name_asc" data-i18n="sortName"></option>
         </select>
       </div>
       <div class="sub-grid" id="subcategoryGrid"></div>
     </main>
   </div>
+
+  <div class="foot">
+    <button type="button" class="btn btn-support" id="supportBtn">♥ <span data-i18n="support"></span></button>
+    <button type="button" class="btn" id="feedbackBtn">✉ <span data-i18n="feedback"></span></button>
+    <div class="footer-note" data-i18n="footNote"></div>
+  </div>
 </div>
+
+<div class="popped-note" id="poppedNote" hidden data-i18n="poppedNote"></div>
 
 <script>
 const INITIAL_DATA = [
@@ -448,37 +478,119 @@ const INITIAL_DATA = [
   { "category": "Хобі, відпочинок і спорт", "subcategory": "Мілітарія — Інше", "limit": 3, "used": 0 }
 ];
 
-const STORAGE_KEY = "olx_limits_widget_state_v4";
+// Впишіть свої посилання: донат (monobank, Buy Me a Coffee тощо) і зворотний зв'язок (t.me/..., mailto:...)
+const SUPPORT_URL = "";
+const FEEDBACK_URL = "";
 
-let state = {
-  items: [],
-  selectedCategory: "ALL",
-  statusFilter: "all",
-  searchQuery: "",
-  sortBy: "default"
+const STORAGE_KEY = "olx_limits_widget_state_v4";
+const LANG_KEY = "limits_lang";
+const THEME_KEY = "limits_theme";
+
+/* ---------- переклади ---------- */
+
+const I18N = {
+  uk: {
+    appTitle: "Інфопанель лімітів OLX",
+    subtitle: "Редагування чисел, фільтрація, імпорт та експорт Excel.",
+    importBtn: "📥 Імпорт Excel", exportBtn: "📤 Експорт Excel", resetBtn: "Скинути",
+    widgetBtn: "▣ Віджет", fullBtn: "⤢ Повний вигляд", popBtn: "⧉ Окреме вікно", installBtn: "⬇ Встановити",
+    theme: "Змінити тему",
+    kpiTotal: "Загальний ліміт", kpiActive: "Активно зараз", kpiFree: "Вільно слотів", kpiSubs: "Рубрики в роботі",
+    kpiLimitMeta: (n, c) => `${n} рубрик • ${c} розділів`,
+    kpiUsedMeta: (p) => `${p}% від ліміту`,
+    kpiFreeMeta: (p) => `${p}% доступно`,
+    kpiAlertsMeta: (f, l) => `${f} вичерпано • ${l} на межі (1 слот)`,
+    searchPh: "Пошук за назвою рубрики або розділу...",
+    pillAll: "Усі", pillActive: "З оголошеннями", pillLow: "Залишок ≤ 1", pillFull: "Вичерпані", pillFree: "Є резерв",
+    allSections: "Усі розділи", sectionsTitle: "Розділи", sectionsSub: "Клікніть для фільтрації",
+    allSubs: "Усі підкатегорії", found: (n) => `Знайдено: ${n}`,
+    sortDefault: "Порядок таблиці", sortUsed: "Спочатку активні (↓)", sortRemDesc: "Більше вільних слотів (↓)",
+    sortRemAsc: "Менше вільних слотів (↑)", sortLimit: "Більше ліміт (↓)", sortName: "За алфавітом (А–Я)",
+    empty: "Нічого не знайдено за поточними фільтрами.",
+    activeLbl: "Активно:", freeN: (n) => `вільно ${n}`, limit0: "ліміт 0", limit100: "ліміт 100%", oneLeft: "залишився 1",
+    freeLbl: "Вільно:", rubr: (n, p) => `${n} рубр. • ${p}%`,
+    alertsTitle: "Потребують уваги", alertFull: "вичерпано", alertLow: "залишився 1", noAlerts: "Усе гаразд ✓",
+    poppedNote: "Віджет відкрито в окремому вікні. Закрийте його, щоб повернути сюди.",
+    support: "Підтримати проєкт", feedback: "Зворотний зв'язок",
+    noLink: "Посилання ще не налаштоване (SUPPORT_URL / FEEDBACK_URL в index.html)",
+    footNote: "Дані зберігаються лише в цьому браузері. Для резервної копії скористайтеся експортом в Excel.",
+    importOk: (n, f) => `Успішно імпортовано ${n} рубрик з файлу «${f}».`,
+    noHeaders: "Не вдалося знайти заголовки таблиці у файлі.", noRows: "Рядки з даними не знайдені.",
+    fileErr: (m) => `Помилка обробки файлу: ${m}`, resetOk: "Дані скинуто до початкових значень.",
+    exportOk: (f) => `Файл «${f}» збережено.`, xlsxMissing: "Бібліотеку Excel не завантажено.",
+    popFail: "Не вдалося відкрити окреме вікно в цьому браузері.",
+    colSection: "Розділ", colSub: "Підкатегорія", colLimit: "Ліміт", colUsed: "Використано", colFree: "Вільно",
+    colPct: "% використано", sheetSummary: "Підсумок",
+  },
+  en: {
+    appTitle: "OLX Limits Dashboard",
+    subtitle: "Edit numbers, filter, import and export Excel.",
+    importBtn: "📥 Import Excel", exportBtn: "📤 Export Excel", resetBtn: "Reset",
+    widgetBtn: "▣ Widget", fullBtn: "⤢ Full view", popBtn: "⧉ Pop out", installBtn: "⬇ Install",
+    theme: "Toggle theme",
+    kpiTotal: "Total limit", kpiActive: "Active now", kpiFree: "Free slots", kpiSubs: "Categories in use",
+    kpiLimitMeta: (n, c) => `${n} categories • ${c} sections`,
+    kpiUsedMeta: (p) => `${p}% of limit`,
+    kpiFreeMeta: (p) => `${p}% available`,
+    kpiAlertsMeta: (f, l) => `${f} exhausted • ${l} near limit (1 slot)`,
+    searchPh: "Search by category or section name...",
+    pillAll: "All", pillActive: "With ads", pillLow: "Left ≤ 1", pillFull: "Exhausted", pillFree: "Has spare",
+    allSections: "All sections", sectionsTitle: "Sections", sectionsSub: "Click to filter",
+    allSubs: "All subcategories", found: (n) => `Found: ${n}`,
+    sortDefault: "Table order", sortUsed: "Most active first (↓)", sortRemDesc: "More free slots (↓)",
+    sortRemAsc: "Fewer free slots (↑)", sortLimit: "Higher limit (↓)", sortName: "Alphabetical (A–Z)",
+    empty: "Nothing found for the current filters.",
+    activeLbl: "Active:", freeN: (n) => `free ${n}`, limit0: "limit 0", limit100: "limit 100%", oneLeft: "1 left",
+    freeLbl: "Free:", rubr: (n, p) => `${n} cat. • ${p}%`,
+    alertsTitle: "Needs attention", alertFull: "exhausted", alertLow: "1 left", noAlerts: "All good ✓",
+    poppedNote: "The widget is open in a separate window. Close it to bring it back here.",
+    support: "Support the project", feedback: "Feedback",
+    noLink: "Link is not set yet (SUPPORT_URL / FEEDBACK_URL in index.html)",
+    footNote: "Data is stored in this browser only. Use Excel export for a backup.",
+    importOk: (n, f) => `Imported ${n} categories from "${f}".`,
+    noHeaders: "Could not find table headers in the file.", noRows: "No data rows found.",
+    fileErr: (m) => `File processing error: ${m}`, resetOk: "Data reset to defaults.",
+    exportOk: (f) => `File "${f}" saved.`, xlsxMissing: "Excel library is not loaded.",
+    popFail: "Could not open a separate window in this browser.",
+    colSection: "Section", colSub: "Subcategory", colLimit: "Limit", colUsed: "Used", colFree: "Free",
+    colPct: "% used", sheetSummary: "Summary",
+  },
 };
+
+let lang = "uk";
+const t = (key, ...args) => {
+  const v = I18N[lang][key];
+  return typeof v === "function" ? v(...args) : v;
+};
+
+/* ---------- стан ---------- */
+
+let state = { items: [], selectedCategory: "ALL", statusFilter: "all", searchQuery: "", sortBy: "default" };
+const shell = document.getElementById("shell");
+// елементи всередині shell шукаємо через shell: коли віджет винесено в окреме вікно, document їх не бачить
+const el = (id) => shell.querySelector("#" + id) || document.getElementById(id);
+let pipWin = null;
 
 let bannerTimer = null;
 function showBanner(msg, isError = false) {
-  const el = document.getElementById("statusBanner");
-  el.textContent = msg;
-  el.classList.toggle("error", isError);
-  el.style.display = "block";
+  const b = el("statusBanner");
+  b.textContent = msg;
+  b.classList.toggle("error", isError);
+  b.style.display = "block";
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { el.style.display = "none"; }, 4500);
+  bannerTimer = setTimeout(() => { b.style.display = "none"; }, 4500);
 }
 
 function normalizeItems(rawList) {
   return rawList
-    .map(x => {
+    .map((x) => {
       const category = String(x.category ?? "").trim();
       const subcategory = String(x.subcategory ?? "").trim();
       const limit = Math.max(0, parseInt(x.limit, 10) || 0);
-      const usedRaw = Math.max(0, parseInt(x.used, 10) || 0);
-      const used = Math.min(limit, usedRaw);
+      const used = Math.min(limit, Math.max(0, parseInt(x.used, 10) || 0));
       return { category, subcategory, limit, used };
     })
-    .filter(x => x.category && x.subcategory);
+    .filter((x) => x.category && x.subcategory);
 }
 
 function loadItems() {
@@ -492,33 +604,22 @@ function loadItems() {
       }
     }
   } catch (e) {}
-  return INITIAL_DATA.map(x => ({ ...x }));
+  return INITIAL_DATA.map((x) => ({ ...x }));
 }
 
 function saveItems() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
-  } catch (e) {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items)); } catch (e) {}
 }
 
 function getCategories() {
   const map = new Map();
-  state.items.forEach((item, idx) => {
-    if (!map.has(item.category)) {
-      map.set(item.category, {
-        name: item.category,
-        subCount: 0,
-        limit: 0,
-        used: 0,
-        free: 0
-      });
-    }
+  state.items.forEach((item) => {
+    if (!map.has(item.category)) map.set(item.category, { name: item.category, subCount: 0, limit: 0, used: 0, free: 0 });
     const c = map.get(item.category);
-    const rem = Math.max(0, item.limit - item.used);
     c.subCount += 1;
     c.limit += item.limit;
     c.used += item.used;
-    c.free += rem;
+    c.free += Math.max(0, item.limit - item.used);
   });
   return Array.from(map.values());
 }
@@ -530,81 +631,64 @@ function getColorByPct(pct) {
   return "rgba(148, 163, 184, 0.35)";
 }
 
+const escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escapeAttr = (s) => escapeHtml(s).replace(/'/g, "&#39;");
+
+/* ---------- відмальовування ---------- */
+
 function renderKPIs() {
-  const totalLimit = state.items.reduce((acc, i) => acc + i.limit, 0);
-  const totalUsed = state.items.reduce((acc, i) => acc + i.used, 0);
+  const totalLimit = state.items.reduce((a, i) => a + i.limit, 0);
+  const totalUsed = state.items.reduce((a, i) => a + i.used, 0);
   const totalFree = Math.max(0, totalLimit - totalUsed);
   const usedPct = totalLimit > 0 ? ((totalUsed / totalLimit) * 100).toFixed(1) : "0.0";
   const freePct = totalLimit > 0 ? ((totalFree / totalLimit) * 100).toFixed(1) : "0.0";
-  const catCount = getCategories().length;
+  const activeSubs = state.items.filter((i) => i.used > 0).length;
+  const fullSubs = state.items.filter((i) => i.limit > 0 && i.limit - i.used === 0).length;
+  const lowSubs = state.items.filter((i) => i.limit > 0 && i.limit - i.used === 1).length;
 
-  const activeSubs = state.items.filter(i => i.used > 0).length;
-  const fullSubs = state.items.filter(i => i.limit > 0 && (i.limit - i.used) === 0).length;
-  const lowSubs = state.items.filter(i => i.limit > 0 && (i.limit - i.used) === 1).length;
-
-  document.getElementById("kpiLimit").textContent = totalLimit;
-  document.getElementById("kpiLimitMeta").textContent = `${state.items.length} рубрик • ${catCount} розділів`;
-  document.getElementById("kpiUsed").textContent = totalUsed;
-  document.getElementById("kpiUsedMeta").textContent = `${usedPct}% від ліміту`;
-  document.getElementById("kpiFree").textContent = totalFree;
-  document.getElementById("kpiFreeMeta").textContent = `${freePct}% доступно`;
-  document.getElementById("kpiActiveSubs").textContent = `${activeSubs} / ${state.items.length}`;
-  document.getElementById("kpiAlertsMeta").textContent = `${fullSubs} вичерпано • ${lowSubs} на межі (1 слот)`;
+  el("kpiLimit").textContent = totalLimit;
+  el("kpiLimitMeta").textContent = t("kpiLimitMeta", state.items.length, getCategories().length);
+  el("kpiUsed").textContent = totalUsed;
+  el("kpiUsedMeta").textContent = t("kpiUsedMeta", usedPct);
+  el("kpiFree").textContent = totalFree;
+  el("kpiFreeMeta").textContent = t("kpiFreeMeta", freePct);
+  el("kpiActiveSubs").textContent = `${activeSubs} / ${state.items.length}`;
+  el("kpiAlertsMeta").textContent = t("kpiAlertsMeta", fullSubs, lowSubs);
 }
 
 function renderCategoryChips() {
   const cats = getCategories();
-  const container = document.getElementById("categoryChips");
-  const allActive = state.selectedCategory === "ALL";
-
-  let html = `<button type="button" class="cat-chip ${allActive ? "active" : ""}" data-cat="ALL">
-    <span>Усі розділи</span>
-    <span class="cat-chip-count">${state.items.length}</span>
-  </button>`;
-
-  cats.forEach(c => {
-    const active = state.selectedCategory === c.name;
-    html += `<button type="button" class="cat-chip ${active ? "active" : ""}" data-cat="${escapeAttr(c.name)}">
-      <span>${escapeHtml(c.name)}</span>
-      <span class="cat-chip-count">${c.used}/${c.limit}</span>
-    </button>`;
+  const container = el("categoryChips");
+  let html = `<button type="button" class="cat-chip ${state.selectedCategory === "ALL" ? "active" : ""}" data-cat="ALL">
+    <span>${escapeHtml(t("allSections"))}</span><span class="cat-chip-count">${state.items.length}</span></button>`;
+  cats.forEach((c) => {
+    html += `<button type="button" class="cat-chip ${state.selectedCategory === c.name ? "active" : ""}" data-cat="${escapeAttr(c.name)}">
+      <span>${escapeHtml(c.name)}</span><span class="cat-chip-count">${c.used}/${c.limit}</span></button>`;
   });
-
   container.innerHTML = html;
-  container.querySelectorAll(".cat-chip").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.selectedCategory = btn.getAttribute("data-cat");
-      renderAll();
-    });
+  container.querySelectorAll(".cat-chip").forEach((btn) => {
+    btn.addEventListener("click", () => { state.selectedCategory = btn.getAttribute("data-cat"); renderAll(); });
   });
 }
 
 function renderCategorySummary() {
   const cats = getCategories();
-  const listEl = document.getElementById("categorySummaryList");
-  const clearBtn = document.getElementById("clearCatBtn");
-  clearBtn.style.display = state.selectedCategory !== "ALL" ? "inline-flex" : "none";
+  const listEl = el("categorySummaryList");
+  el("clearCatBtn").style.display = state.selectedCategory !== "ALL" ? "inline-flex" : "none";
 
-  listEl.innerHTML = cats.map(c => {
+  listEl.innerHTML = cats.map((c) => {
     const pct = c.limit > 0 ? Math.min(100, (c.used / c.limit) * 100) : 0;
-    const selected = state.selectedCategory === c.name;
     const color = getColorByPct(pct);
-    return `<div class="cat-row ${selected ? "selected" : ""}" data-cat="${escapeAttr(c.name)}">
-      <div class="cat-row-top">
-        <span class="cat-row-name">${escapeHtml(c.name)}</span>
-        <span class="cat-row-stat" style="color: ${color};">${c.used} / ${c.limit}</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" style="width: ${pct.toFixed(1)}%; background: ${color};"></div>
-      </div>
-      <div class="cat-row-foot">
-        <span>Вільно: <strong>${c.free}</strong></span>
-        <span>${c.subCount} рубр. • ${pct.toFixed(1)}%</span>
-      </div>
+    return `<div class="cat-row ${state.selectedCategory === c.name ? "selected" : ""}" data-cat="${escapeAttr(c.name)}">
+      <div class="cat-row-top"><span class="cat-row-name">${escapeHtml(c.name)}</span>
+        <span class="cat-row-stat" style="color: ${color};">${c.used} / ${c.limit}</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width: ${pct.toFixed(1)}%; background: ${color};"></div></div>
+      <div class="cat-row-foot"><span>${escapeHtml(t("freeLbl"))} <strong>${c.free}</strong></span>
+        <span>${escapeHtml(t("rubr", c.subCount, pct.toFixed(1)))}</span></div>
     </div>`;
   }).join("");
 
-  listEl.querySelectorAll(".cat-row").forEach(row => {
+  listEl.querySelectorAll(".cat-row").forEach((row) => {
     row.addEventListener("click", () => {
       const cat = row.getAttribute("data-cat");
       state.selectedCategory = state.selectedCategory === cat ? "ALL" : cat;
@@ -613,23 +697,28 @@ function renderCategorySummary() {
   });
 }
 
+function renderAlerts() {
+  const list = state.items
+    .filter((i) => i.limit > 0 && i.limit - i.used <= 1)
+    .sort((a, b) => (a.limit - a.used) - (b.limit - b.used))
+    .slice(0, 8);
+  el("alertsList").innerHTML = list.length
+    ? list.map((i) => {
+        const full = i.limit - i.used === 0;
+        return `<div class="alert-row"><div><div class="alert-name">${escapeHtml(i.subcategory)}</div>
+          <div class="alert-cat">${escapeHtml(i.category)}</div></div>
+          <div class="alert-state ${full ? "rem-full" : "rem-low"}">${escapeHtml(t(full ? "alertFull" : "alertLow"))}</div></div>`;
+      }).join("")
+    : `<div class="alert-row"><div class="alert-name rem-ok">${escapeHtml(t("noAlerts"))}</div></div>`;
+}
+
 function getFilteredAndSortedItems() {
   const q = state.searchQuery.trim().toLowerCase();
-
-  let list = state.items
-    .map((item, idx) => ({
-      ...item,
-      _idx: idx,
-      rem: Math.max(0, item.limit - item.used)
-    }))
-    .filter(item => {
-      if (state.selectedCategory !== "ALL" && item.category !== state.selectedCategory) {
-        return false;
-      }
-      if (q) {
-        const hay = `${item.subcategory} ${item.category}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+  const list = state.items
+    .map((item, idx) => ({ ...item, _idx: idx, rem: Math.max(0, item.limit - item.used) }))
+    .filter((item) => {
+      if (state.selectedCategory !== "ALL" && item.category !== state.selectedCategory) return false;
+      if (q && !`${item.subcategory} ${item.category}`.toLowerCase().includes(q)) return false;
       if (state.statusFilter === "active") return item.used > 0;
       if (state.statusFilter === "low") return item.limit > 0 && item.rem === 1;
       if (state.statusFilter === "full") return item.limit > 0 && item.rem === 0;
@@ -638,151 +727,192 @@ function getFilteredAndSortedItems() {
     });
 
   switch (state.sortBy) {
-    case "used_desc":
-      list.sort((a, b) => b.used - a.used || b.rem - a.rem || a._idx - b._idx);
-      break;
-    case "rem_desc":
-      list.sort((a, b) => b.rem - a.rem || a._idx - b._idx);
-      break;
-    case "rem_asc":
-      list.sort((a, b) => a.rem - b.rem || b.limit - a.limit || a._idx - b._idx);
-      break;
-    case "limit_desc":
-      list.sort((a, b) => b.limit - a.limit || a._idx - b._idx);
-      break;
-    case "name_asc":
-      list.sort((a, b) => a.subcategory.localeCompare(b.subcategory, "uk"));
-      break;
-    default:
-      list.sort((a, b) => a._idx - b._idx);
+    case "used_desc": list.sort((a, b) => b.used - a.used || b.rem - a.rem || a._idx - b._idx); break;
+    case "rem_desc": list.sort((a, b) => b.rem - a.rem || a._idx - b._idx); break;
+    case "rem_asc": list.sort((a, b) => a.rem - b.rem || b.limit - a.limit || a._idx - b._idx); break;
+    case "limit_desc": list.sort((a, b) => b.limit - a.limit || a._idx - b._idx); break;
+    case "name_asc": list.sort((a, b) => a.subcategory.localeCompare(b.subcategory, lang)); break;
+    default: list.sort((a, b) => a._idx - b._idx);
   }
-
   return list;
 }
 
 function renderSubcategories() {
-  const grid = document.getElementById("subcategoryGrid");
-  const titleEl = document.getElementById("subListTitle");
-  const countEl = document.getElementById("subListCount");
-
-  titleEl.textContent = state.selectedCategory === "ALL"
-    ? "Усі підкатегорії"
-    : state.selectedCategory;
-
+  const grid = el("subcategoryGrid");
+  el("subListTitle").textContent = state.selectedCategory === "ALL" ? t("allSubs") : state.selectedCategory;
   const filtered = getFilteredAndSortedItems();
-  countEl.textContent = `Знайдено: ${filtered.length}`;
+  el("subListCount").textContent = t("found", filtered.length);
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-state">Нічого не знайдено за поточними фільтрами.</div>`;
+    grid.innerHTML = `<div class="empty-state">${escapeHtml(t("empty"))}</div>`;
     return;
   }
 
-  grid.innerHTML = filtered.map(item => {
+  grid.innerHTML = filtered.map((item) => {
     const isClosed = item.limit === 0;
     const isFull = !isClosed && item.rem === 0;
     const isLow = !isClosed && item.rem === 1;
-
     let cardClass = "sub-card";
-    if (isClosed) cardClass += " is-closed";
-    else if (isFull) cardClass += " is-full";
-    else if (isLow) cardClass += " is-low";
+    if (isClosed) cardClass += " is-closed"; else if (isFull) cardClass += " is-full"; else if (isLow) cardClass += " is-low";
 
-    let remBadgeClass = "rem-ok";
-    let remText = `вільно ${item.rem}`;
-    if (isClosed) { remBadgeClass = "rem-full"; remText = "ліміт 0"; }
-    else if (isFull) { remBadgeClass = "rem-full"; remText = "ліміт 100%"; }
-    else if (isLow) { remBadgeClass = "rem-low"; remText = "залишився 1"; }
+    let remBadgeClass = "rem-ok", remText = t("freeN", item.rem);
+    if (isClosed) { remBadgeClass = "rem-full"; remText = t("limit0"); }
+    else if (isFull) { remBadgeClass = "rem-full"; remText = t("limit100"); }
+    else if (isLow) { remBadgeClass = "rem-low"; remText = t("oneLeft"); }
 
     const pct = item.limit > 0 ? Math.min(100, (item.used / item.limit) * 100) : 100;
     const barColor = isClosed ? "rgba(251, 113, 133, 0.45)" : getColorByPct(pct);
 
     return `<article class="${cardClass}" data-idx="${item._idx}">
-      <div>
-        <div class="sub-cat-tag">${escapeHtml(item.category)}</div>
-        <div class="sub-title">${escapeHtml(item.subcategory)}</div>
-      </div>
+      <div><div class="sub-cat-tag">${escapeHtml(item.category)}</div><div class="sub-title">${escapeHtml(item.subcategory)}</div></div>
       <div>
         <div class="sub-numbers-row">
-          <div class="sub-counter">
-            Активно:
+          <div class="sub-counter">${escapeHtml(t("activeLbl"))}
             <span class="editable-val" contenteditable="true" data-type="used">${item.used}</span>
-            / <span class="editable-val" contenteditable="true" data-type="limit">${item.limit}</span>
-          </div>
+            / <span class="editable-val" contenteditable="true" data-type="limit">${item.limit}</span></div>
           <div class="stepper">
             <button type="button" class="step-btn dec-btn" ${item.used <= 0 ? "disabled" : ""}>−</button>
-            <span class="step-rem ${remBadgeClass}">${remText}</span>
+            <span class="step-rem ${remBadgeClass}">${escapeHtml(remText)}</span>
             <button type="button" class="step-btn inc-btn" ${item.used >= item.limit ? "disabled" : ""}>+</button>
           </div>
         </div>
-        <div class="progress-track" style="margin-top: 7px; height: 4px;">
-          <div class="progress-fill" style="width: ${pct.toFixed(1)}%; background: ${barColor};"></div>
-        </div>
+        <div class="progress-track" style="margin-top: 7px; height: 4px;"><div class="progress-fill" style="width: ${pct.toFixed(1)}%; background: ${barColor};"></div></div>
       </div>
     </article>`;
   }).join("");
 
-  grid.querySelectorAll(".editable-val").forEach(el => {
-    el.addEventListener("focus", function() {
+  grid.querySelectorAll(".editable-val").forEach((node) => {
+    node.addEventListener("focus", function () {
       setTimeout(() => {
-        const range = document.createRange();
+        const doc = this.ownerDocument;
+        const range = doc.createRange();
         range.selectNodeContents(this);
-        const sel = window.getSelection();
+        const sel = doc.defaultView.getSelection();
         sel.removeAllRanges();
         sel.addRange(range);
       }, 0);
     });
-
-    el.addEventListener("blur", function() {
+    node.addEventListener("blur", function () {
       const card = this.closest(".sub-card");
       if (!card) return;
-      const idx = Number(card.getAttribute("data-idx"));
+      const item = state.items[Number(card.getAttribute("data-idx"))];
       const type = this.getAttribute("data-type");
       let val = parseInt(this.textContent.trim(), 10);
-      const item = state.items[idx];
       if (isNaN(val)) val = type === "used" ? item.used : item.limit;
-
-      if (type === "used") { item.used = Math.max(0, Math.min(item.limit, val)); }
-      else if (type === "limit") { item.limit = Math.max(0, val); if (item.used > item.limit) item.used = item.limit; }
+      if (type === "used") item.used = Math.max(0, Math.min(item.limit, val));
+      else { item.limit = Math.max(0, val); if (item.used > item.limit) item.used = item.limit; }
       saveItems();
       renderAll();
     });
-
-    el.addEventListener("keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); this.blur(); } });
+    node.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); this.blur(); } });
   });
 
-  grid.querySelectorAll(".dec-btn").forEach(btn => {
+  grid.querySelectorAll(".dec-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const idx = Number(btn.closest(".sub-card").getAttribute("data-idx"));
-      if (state.items[idx].used > 0) { state.items[idx].used -= 1; saveItems(); renderAll(); }
+      const it = state.items[Number(btn.closest(".sub-card").getAttribute("data-idx"))];
+      if (it.used > 0) { it.used -= 1; saveItems(); renderAll(); }
     });
   });
-
-  grid.querySelectorAll(".inc-btn").forEach(btn => {
+  grid.querySelectorAll(".inc-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const idx = Number(btn.closest(".sub-card").getAttribute("data-idx"));
-      if (state.items[idx].used < state.items[idx].limit) { state.items[idx].used += 1; saveItems(); renderAll(); }
+      const it = state.items[Number(btn.closest(".sub-card").getAttribute("data-idx"))];
+      if (it.used < it.limit) { it.used += 1; saveItems(); renderAll(); }
     });
   });
 }
 
+function renderAll() {
+  renderKPIs();
+  renderCategoryChips();
+  renderCategorySummary();
+  renderAlerts();
+  renderSubcategories();
+}
+
+/* ---------- мова та тема ---------- */
+
+function applyI18n() {
+  const roots = [document, pipWin && pipWin.document].filter(Boolean);
+  roots.forEach((doc) => {
+    doc.documentElement.lang = lang;
+    doc.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+    doc.querySelectorAll("[data-i18n-ph]").forEach((n) => { n.placeholder = t(n.dataset.i18nPh); });
+  });
+  document.title = t("appTitle");
+  el("langUk").classList.toggle("on", lang === "uk");
+  el("langEn").classList.toggle("on", lang === "en");
+  el("themeBtn").title = t("theme");
+  el("themeBtn").setAttribute("aria-label", t("theme"));
+}
+
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+  applyI18n();
+  renderAll();
+}
+
+const currentTheme = () => document.documentElement.getAttribute("data-theme") || "dark";
+
+function setTheme(mode) {
+  [document, pipWin && pipWin.document].filter(Boolean).forEach((doc) => doc.documentElement.setAttribute("data-theme", mode));
+  try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+  el("themeBtn").textContent = mode === "dark" ? "☀" : "🌙";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", mode === "dark" ? "#0b1120" : "#eef2ff");
+}
+
+/* ---------- режим віджета ---------- */
+
+function setWidget(on) {
+  document.body.classList.toggle("widget", on);
+  try {
+    const u = new URL(location.href);
+    if (on) u.searchParams.set("widget", "1"); else u.searchParams.delete("widget");
+    history.replaceState(null, "", u);
+  } catch (e) {}
+}
+
+async function popOut() {
+  if (!window.documentPictureInPicture || pipWin) return;
+  try {
+    const pip = await window.documentPictureInPicture.requestWindow({ width: 400, height: 620 });
+    pipWin = pip;
+    document.querySelectorAll("style").forEach((s) => pip.document.head.append(s.cloneNode(true)));
+    pip.document.documentElement.setAttribute("data-theme", currentTheme());
+    pip.document.documentElement.lang = lang;
+    pip.document.title = t("appTitle");
+    pip.document.body.className = "widget pip";
+    pip.document.body.append(shell);
+    el("poppedNote").hidden = false;
+    pip.addEventListener("pagehide", () => {
+      document.body.insertBefore(shell, el("poppedNote"));
+      el("poppedNote").hidden = true;
+      pipWin = null;
+    });
+  } catch (e) {
+    pipWin = null;
+    showBanner(t("popFail"), true);
+  }
+}
+
+/* ---------- Excel ---------- */
+
 function parseExcelFile(arrayBuffer, fileName) {
-  const data = new Uint8Array(arrayBuffer);
-  const workbook = XLSX.read(data, { type: 'array' });
-  
-  const targetSheetName = workbook.SheetNames.includes('Все лимиты') ? 'Все лимиты' : workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[targetSheetName];
-  const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+  const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: "array" });
+  const sheetName = workbook.SheetNames.includes("Все лимиты") ? "Все лимиты" : workbook.SheetNames[0];
+  const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: "" });
 
   let headerRowIndex = -1;
   let colMap = { category: -1, subcategory: -1, limit: -1, used: -1 };
 
   for (let i = 0; i < Math.min(rows.length, 15); i++) {
-    const row = rows[i].map(cell => String(cell).trim().toLowerCase());
-    const catIdx = row.findIndex(c => c.includes('раздел') || c.includes('розділ') || c.includes('категория'));
-    const subIdx = row.findIndex(c => c.includes('подкатегория') || c.includes('підкатегорія'));
-    const limIdx = row.findIndex(c => c.includes('лимит') || c.includes('ліміт'));
-    const usedIdx = row.findIndex(c => c.includes('занято') || c.includes('использовано') || c.includes('використано'));
-
+    const row = rows[i].map((cell) => String(cell).trim().toLowerCase());
+    const isSub = (c) => /(подкатегор|підкатегор|subcateg)/.test(c);
+    const catIdx = row.findIndex((c) => !isSub(c) && /(раздел|розділ|section|категор|categor)/.test(c));
+    const subIdx = row.findIndex(isSub);
+    const limIdx = row.findIndex((c) => /(лимит|ліміт|limit)/.test(c));
+    const usedIdx = row.findIndex((c) => /(занято|использовано|використано|used)/.test(c));
     if (subIdx !== -1 && limIdx !== -1) {
       headerRowIndex = i;
       colMap = { category: catIdx, subcategory: subIdx, limit: limIdx, used: usedIdx };
@@ -790,115 +920,187 @@ function parseExcelFile(arrayBuffer, fileName) {
     }
   }
 
-  if (headerRowIndex === -1) {
-    showBanner("Не вдалося знайти заголовки таблиці у файлі.", true);
-    return;
-  }
+  if (headerRowIndex === -1) { showBanner(t("noHeaders"), true); return; }
 
-  const parsedData = [];
-  let currentCategory = '';
+  const cleanNum = (val) => {
+    const n = parseFloat(String(val ?? "0").replace(/\s+/g, "").replace(",", "."));
+    return isNaN(n) ? 0 : Math.max(0, Math.round(n));
+  };
 
+  const parsed = [];
+  let currentCategory = "";
   for (let i = headerRowIndex + 1; i < rows.length; i++) {
     const row = rows[i];
     if (!row || row.length === 0) continue;
-
-    const rawCat = colMap.category !== -1 ? String(row[colMap.category]).trim() : '';
+    const rawCat = colMap.category !== -1 ? String(row[colMap.category]).trim() : "";
     if (rawCat) currentCategory = rawCat;
-
-    const subcategory = colMap.subcategory !== -1 ? String(row[colMap.subcategory]).trim() : '';
-    if (!subcategory || subcategory.toLowerCase().includes('итого') || subcategory.toLowerCase().includes('всього')) continue;
-
-    const cleanNum = (val) => {
-      const s = String(val ?? '0').replace(/\s+/g, '').replace(',', '.');
-      const n = parseFloat(s);
-      return isNaN(n) ? 0 : Math.max(0, Math.round(n));
-    };
-
+    const subcategory = String(row[colMap.subcategory] ?? "").trim();
+    const low = subcategory.toLowerCase();
+    if (!subcategory || low.includes("итого") || low.includes("всього") || low === "total") continue;
     const limit = cleanNum(colMap.limit !== -1 ? row[colMap.limit] : 0);
-    const rawUsed = cleanNum(colMap.used !== -1 ? row[colMap.used] : 0);
-    const used = Math.min(limit, rawUsed);
-
-    parsedData.push({
-      category: currentCategory || 'Без розділу',
-      subcategory: subcategory,
-      limit: limit,
-      used: used
-    });
+    const used = Math.min(limit, cleanNum(colMap.used !== -1 ? row[colMap.used] : 0));
+    parsed.push({ category: currentCategory || "—", subcategory, limit, used });
   }
 
-  if (parsedData.length === 0) {
-    showBanner("Рядки з даними не знайдені.", true);
-    return;
-  }
-
-  state.items = parsedData;
+  if (parsed.length === 0) { showBanner(t("noRows"), true); return; }
+  state.items = parsed;
   state.selectedCategory = "ALL";
   saveItems();
   renderAll();
-  showBanner(`Успішно імпортовано ${parsedData.length} рубрик з файлу «${fileName}».`);
+  showBanner(t("importOk", parsed.length, fileName));
 }
 
-function escapeHtml(str) { return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function escapeAttr(str) { return escapeHtml(str).replace(/'/g, "&#39;"); }
+function exportExcel() {
+  if (typeof XLSX === "undefined") { showBanner(t("xlsxMissing"), true); return; }
+  try {
+    const head = [t("colSection"), t("colSub"), t("colLimit"), t("colUsed"), t("colFree")];
+    const rows = state.items.map((i) => [i.category, i.subcategory, i.limit, i.used, Math.max(0, i.limit - i.used)]);
+    const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+    ws["!cols"] = [{ wch: 26 }, { wch: 52 }, { wch: 10 }, { wch: 14 }, { wch: 10 }];
+    ws["!autofilter"] = { ref: `A1:E${rows.length + 1}` };
 
-function renderAll() {
-  renderKPIs();
-  renderCategoryChips();
-  renderCategorySummary();
-  renderSubcategories();
+    const sumHead = [t("colSection"), t("colLimit"), t("colUsed"), t("colFree"), t("colPct")];
+    const sumRows = getCategories().map((c) => [c.name, c.limit, c.used, c.free, c.limit ? Math.round((c.used / c.limit) * 1000) / 10 : 0]);
+    const ws2 = XLSX.utils.aoa_to_sheet([sumHead, ...sumRows]);
+    ws2["!cols"] = [{ wch: 28 }, { wch: 10 }, { wch: 14 }, { wch: 10 }, { wch: 14 }];
+
+    const wb = XLSX.utils.book_new();
+    // лист «Все лимиты» читає імпорт, тому файл можна завантажити назад як є
+    XLSX.utils.book_append_sheet(wb, ws, "Все лимиты");
+    XLSX.utils.book_append_sheet(wb, ws2, t("sheetSummary"));
+
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    const name = `limits_olx_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.xlsx`;
+    XLSX.writeFile(wb, name);
+    showBanner(t("exportOk", name));
+  } catch (err) {
+    showBanner(t("fileErr", err.message), true);
+  }
 }
 
-document.getElementById("importExcelBtn").addEventListener("click", () => {
-  const input = document.getElementById("excelFileInput");
+/* ---------- події ---------- */
+
+el("importExcelBtn").addEventListener("click", () => {
+  const input = el("excelFileInput");
   input.value = "";
   input.click();
 });
-
-document.getElementById("excelFileInput").addEventListener("change", (e) => {
-  if (e.target.files && e.target.files[0]) {
-    const file = e.target.files[0];
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-      try {
-        parseExcelFile(evt.target.result, file.name);
-      } catch (err) {
-        showBanner("Помилка обробки файлу: " + err.message, true);
-      }
-    };
-    reader.readAsArrayBuffer(file);
-  }
+el("excelFileInput").addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try { parseExcelFile(evt.target.result, file.name); }
+    catch (err) { showBanner(t("fileErr", err.message), true); }
+  };
+  reader.readAsArrayBuffer(file);
 });
+el("exportExcelBtn").addEventListener("click", exportExcel);
 
-document.getElementById("searchInput").addEventListener("input", e => { state.searchQuery = e.target.value; renderSubcategories(); });
-
-document.querySelectorAll(".pill").forEach(pill => {
+el("searchInput").addEventListener("input", (e) => { state.searchQuery = e.target.value; renderSubcategories(); });
+shell.querySelectorAll(".pill").forEach((pill) => {
   pill.addEventListener("click", () => {
-    document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+    shell.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
     pill.classList.add("active");
     state.statusFilter = pill.getAttribute("data-status");
     renderSubcategories();
   });
 });
+el("sortSelect").addEventListener("change", (e) => { state.sortBy = e.target.value; renderSubcategories(); });
+el("clearCatBtn").addEventListener("click", () => { state.selectedCategory = "ALL"; renderAll(); });
 
-document.getElementById("sortSelect").addEventListener("change", e => { state.sortBy = e.target.value; renderSubcategories(); });
-
-document.getElementById("clearCatBtn").addEventListener("click", () => { state.selectedCategory = "ALL"; renderAll(); });
-
-document.getElementById("resetBtn").addEventListener("click", () => {
-  state.items = INITIAL_DATA.map(x => ({ ...x }));
-  state.selectedCategory = "ALL";
-  state.statusFilter = "all";
-  state.searchQuery = "";
-  state.sortBy = "default";
-  document.getElementById("searchInput").value = "";
-  document.getElementById("sortSelect").value = "default";
-  localStorage.removeItem(STORAGE_KEY);
+el("resetBtn").addEventListener("click", () => {
+  state = { items: INITIAL_DATA.map((x) => ({ ...x })), selectedCategory: "ALL", statusFilter: "all", searchQuery: "", sortBy: "default" };
+  el("searchInput").value = "";
+  el("sortSelect").value = "default";
+  shell.querySelectorAll(".pill").forEach((p) => p.classList.toggle("active", p.dataset.status === "all"));
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
   renderAll();
-  showBanner("Дані скинуто до початкових значень.");
+  showBanner(t("resetOk"));
 });
 
+el("langUk").addEventListener("click", () => setLang("uk"));
+el("langEn").addEventListener("click", () => setLang("en"));
+el("themeBtn").addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark"));
+el("widgetBtn").addEventListener("click", () => setWidget(true));
+el("fullBtn").addEventListener("click", () => setWidget(false));
+el("popBtn").addEventListener("click", popOut);
+
+const openLink = (u) => (u ? window.open(u, "_blank", "noopener") : showBanner(t("noLink"), true));
+el("supportBtn").addEventListener("click", () => openLink(SUPPORT_URL));
+el("feedbackBtn").addEventListener("click", () => openLink(FEEDBACK_URL));
+
+// Оновлення між вікнами: головна вкладка і віджет у окремому вікні бачать ті самі дані
+window.addEventListener("storage", (e) => {
+  if (e.key === STORAGE_KEY) { state.items = loadItems(); renderAll(); }
+});
+
+// Кнопка «Встановити» (Chrome/Edge): з'являється, коли браузер дозволяє встановлення
+let deferredInstall = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  el("installBtn").hidden = false;
+});
+window.addEventListener("appinstalled", () => { deferredInstall = null; el("installBtn").hidden = true; });
+el("installBtn").addEventListener("click", async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  try { await deferredInstall.userChoice; } catch (e) {}
+  deferredInstall = null;
+  el("installBtn").hidden = true;
+});
+
+/* ---------- 3D: куби на фоні та нахил KPI-карток ---------- */
+
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!reduceMotion) {
+  const scene = document.getElementById("scene");
+  for (let i = 0; i < 8; i++) {
+    const c = document.createElement("div");
+    c.className = "cube";
+    c.style.cssText =
+      `--s:${26 + Math.random() * 48}px;--d:${14 + Math.random() * 18}s;--dl:${-Math.random() * 20}s;` +
+      `left:${Math.random() * 92}%;top:${Math.random() * 88}%`;
+    c.innerHTML = "<i></i>".repeat(6);
+    scene.append(c);
+  }
+  shell.querySelectorAll(".kpi-card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--ry", `${(((e.clientX - r.left) / r.width - 0.5) * 12).toFixed(1)}deg`);
+      card.style.setProperty("--rx", `${(-((e.clientY - r.top) / r.height - 0.5) * 12).toFixed(1)}deg`);
+    });
+    card.addEventListener("pointerleave", () => {
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--ry", "0deg");
+    });
+  });
+}
+
+/* ---------- запуск ---------- */
+
+try {
+  const savedLang = localStorage.getItem(LANG_KEY);
+  lang = savedLang || (/^(uk|ru)/i.test(navigator.language || "") ? "uk" : "en");
+} catch (e) {}
+if (!I18N[lang]) lang = "uk";
+
 state.items = loadItems();
+if (new URLSearchParams(location.search).get("widget") === "1") document.body.classList.add("widget");
+if (window.documentPictureInPicture) el("popBtn").hidden = false;
+setTheme(currentTheme());
+applyI18n();
 renderAll();
+
+// PWA: без реєстрації service worker і посилання на manifest браузер не вважає сторінку застосунком
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
